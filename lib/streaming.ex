@@ -313,6 +313,12 @@ defmodule Streaming do
     end
   end
 
+  # A plain variable always matches, so with no filters there is nothing to reject
+  # (and a filter fn would only bind the variable without using it, which warns)
+  defp expand_filter(input, {name, _meta, context}, []) when is_atom(name) and is_atom(context) do
+    input
+  end
+
   defp expand_filter(input, pattern, filters) do
     filter_body = expand_conditions(filters)
 

@@ -67,4 +67,18 @@ defmodule StreamingTest do
 
     assert ~c"AB" = Enum.to_list(character_stream)
   end
+
+  test "generator variables used only in later generators or filters do not warn" do
+    code = """
+    import Streaming
+
+    streaming n <- 1..3, line <- [n, 10 - n], c <- 1..3, line < c do
+      {line, c}
+    end
+    |> Enum.to_list()
+    """
+
+    warnings = ExUnit.CaptureIO.capture_io(:stderr, fn -> Code.eval_string(code) end)
+    assert warnings == ""
+  end
 end
