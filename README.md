@@ -118,6 +118,23 @@ end
 => [{1, "s"}, {2, "t"}, {3, "r"}, {4, "i"}, {5, "n"}, {6, "g"}]
 ```
 
+Transforming with an `else` block, which is called once the input is exhausted and can emit
+final elements: the `last_fun` of [`Stream.transform/5`](https://hexdocs.pm/elixir/Stream.html#transform/5).
+It is not called if the `do` block halts. Here it emits the leftover element when pairing up
+numbers. `else` can be combined with `after`, which then receives the accumulator from `else`.
+```elixir
+streaming x <- 1..5, transform: nil do
+  nil -> {[], x}
+  previous -> {[{previous, x}], nil}
+else
+  nil -> {[], nil}
+  leftover -> {[{leftover}], nil}
+end
+|> Enum.to_list()
+
+=> [{1, 2}, {3, 4}, {5}]
+```
+
 Bitstring generators are supported.
 ```elixir
 pixels = <<213, 45, 132, 64, 76, 32, 76, 0, 0, 234, 32, 15, 34>>

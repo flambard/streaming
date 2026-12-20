@@ -79,6 +79,59 @@ defmodule TransformTest do
     assert expected == Enum.to_list(tuple_stream)
   end
 
+  test "transform calls the after-clause when the stream is done" do
+    stream =
+      streaming i <- 1..3, transform: 0 do
+        acc -> {[i], acc + i}
+      after
+        acc -> send(self(), {:after, acc})
+      end
+
+    assert [1, 2, 3] == Enum.to_list(stream)
+    assert_received {:after, 6}
+  end
+
+  test "transform with else-clause emits more elements when the input is done" do
+    stream =
+      streaming x <- 1..5, transform: nil do
+        nil -> {[], x}
+        previous -> {[{previous, x}], nil}
+      else
+        nil -> {[], nil}
+        leftover -> {[{leftover}], nil}
+      end
+
+    assert [{1, 2}, {3, 4}, {5}] == Enum.to_list(stream)
+  end
+
+  test "transform with else-clause gives a default when filters reject everything" do
+    first_even_or_none = fn enum ->
+      streaming x <- enum, rem(x, 2) == 0, transform: :none_yet do
+        _acc -> {[x], :some}
+      else
+        :none_yet -> {[:none], :none_yet}
+        :some -> {[], :some}
+      end
+    end
+
+    assert [2, 4] == Enum.to_list(first_even_or_none.([1, 2, 3, 4]))
+    assert [:none] == Enum.to_list(first_even_or_none.([1, 3]))
+  end
+
+  test "transform with else-clause and after-clause" do
+    stream =
+      streaming i <- 1..3, transform: 0 do
+        acc -> {[i], acc + i}
+      else
+        acc -> {[{:sum, acc}], :done}
+      after
+        acc -> send(self(), {:after, acc})
+      end
+
+    assert [1, 2, 3, {:sum, 6}] == Enum.to_list(stream)
+    assert_received {:after, :done}
+  end
+
   test "transform with bitstring generator" do
     tuple_stream =
       streaming <<i::8 <- "string">>, transform: StringIO.open("string") |> elem(1) do

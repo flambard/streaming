@@ -118,6 +118,23 @@ defmodule Streaming do
   => [{1, "s"}, {2, "t"}, {3, "r"}, {4, "i"}, {5, "n"}, {6, "g"}]
   ```
 
+  Transforming with an `else` block, which is called once the input is exhausted and can emit
+  final elements: the `last_fun` of [`Stream.transform/5`](https://hexdocs.pm/elixir/Stream.html#transform/5).
+  It is not called if the `do` block halts. Here it emits the leftover element when pairing up
+  numbers. `else` can be combined with `after`, which then receives the accumulator from `else`.
+  ```elixir
+  streaming x <- 1..5, transform: nil do
+    nil -> {[], x}
+    previous -> {[{previous, x}], nil}
+  else
+    nil -> {[], nil}
+    leftover -> {[{leftover}], nil}
+  end
+  |> Enum.to_list()
+
+  => [{1, 2}, {3, 4}, {5}]
+  ```
+
   Bitstring generators are supported.
   ```elixir
   pixels = <<213, 45, 132, 64, 76, 32, 76, 0, 0, 234, 32, 15, 34>>
@@ -231,9 +248,10 @@ defmodule Streaming do
 
   defp expand_inner_body([{generator, filters} | generators], [transform: init], block) do
     {:ok, do_block} = Keyword.fetch(block, :do)
-    after_block = Keyword.get(do_block, :after, nil)
+    else_block = Keyword.get(block, :else)
+    after_block = Keyword.get(block, :after)
     {pattern, input} = expand_feeding_generator(generator, filters)
-    {generators, expand_transform(input, pattern, init, do_block, after_block)}
+    {generators, expand_transform(input, pattern, init, do_block, else_block, after_block)}
   end
 
   defp expand_inner_body([{generator, filters} | generators], [scan: init], do: do_block) do
@@ -366,7 +384,7 @@ defmodule Streaming do
     end
   end
 
-  defp expand_transform(input, pattern, init, block, nil) do
+  defp expand_transform(input, pattern, init, block, nil, nil) do
     reducer_fun = {:fn, [], MacroUtils.inject_clause_argument(pattern, block)}
 
     quote generated: true do
@@ -375,7 +393,7 @@ defmodule Streaming do
     end
   end
 
-  defp expand_transform(input, pattern, init, block, after_block) do
+  defp expand_transform(input, pattern, init, block, nil, after_block) do
     start_fun = quote do: fn -> unquote(init) end
     reducer_fun = {:fn, [], MacroUtils.inject_clause_argument(pattern, block)}
     after_fun = {:fn, [], after_block}
@@ -383,6 +401,26 @@ defmodule Streaming do
     quote generated: true do
       unquote(input)
       |> Stream.transform(unquote(start_fun), unquote(reducer_fun), unquote(after_fun))
+    end
+  end
+
+  # The else-clause is the last_fun of Stream.transform/5
+  defp expand_transform(input, pattern, init, block, else_block, after_block) do
+    start_fun = quote do: fn -> unquote(init) end
+    reducer_fun = {:fn, [], MacroUtils.inject_clause_argument(pattern, block)}
+    last_fun = {:fn, [], else_block}
+
+    after_fun =
+      if after_block, do: {:fn, [], after_block}, else: quote(do: fn _acc -> :ok end)
+
+    quote generated: true do
+      unquote(input)
+      |> Stream.transform(
+        unquote(start_fun),
+        unquote(reducer_fun),
+        unquote(last_fun),
+        unquote(after_fun)
+      )
     end
   end
 
