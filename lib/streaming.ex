@@ -332,7 +332,6 @@ defmodule Streaming do
   end
 
   # A plain variable always matches, so with no filters there is nothing to reject
-  # (and a filter fn would only bind the variable without using it, which warns)
   defp expand_filter(input, {name, _meta, context}, []) when is_atom(name) and is_atom(context) do
     input
   end
@@ -343,7 +342,7 @@ defmodule Streaming do
     quote generated: true do
       unquote(input)
       |> Stream.filter(fn
-        unquote(pattern) -> unquote(filter_body)
+        unquote(MacroUtils.mark_generated(pattern)) -> unquote(filter_body)
         _ -> false
       end)
     end

@@ -2,6 +2,8 @@ defmodule Streaming.MacroUtils do
   @moduledoc false
 
   def inject_clause_argument(pattern, block) do
+    pattern = mark_generated(pattern)
+
     for {:->, meta, [[arg], body]} <- block do
       arglist =
         case arg do
@@ -11,6 +13,18 @@ defmodule Streaming.MacroUtils do
 
       {:->, meta, [arglist, body]}
     end
+  end
+
+  # The macro re-binds the user's pattern in places that may not use every variable
+  # (filter fns, each transform/scan clause), so those bindings must not warn as unused
+  def mark_generated(pattern) do
+    Macro.prewalk(pattern, fn
+      {name, meta, context} when is_atom(name) and is_atom(context) ->
+        {name, Keyword.put(meta, :generated, true), context}
+
+      other ->
+        other
+    end)
   end
 
   def vars_from_binary_pattern(pattern) do
