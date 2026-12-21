@@ -59,6 +59,15 @@ defmodule StreamingTest do
     assert [{2, :a}, {2, :b}, {2, :c}] == Enum.take(even_integers, 3)
   end
 
+  test "more than four generators, filters and options" do
+    stream =
+      streaming x <- 1..4, rem(x, 2) == 0, y <- 1..4, rem(y, 2) == 0, uniq: true do
+        {x, y}
+      end
+
+    assert [{2, 2}, {2, 4}, {4, 2}, {4, 4}] == Enum.to_list(stream)
+  end
+
   test "uniq" do
     character_stream =
       streaming x <- ~c"ABBA", uniq: true do

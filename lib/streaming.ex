@@ -185,29 +185,17 @@ defmodule Streaming do
   """
   alias Streaming.MacroUtils
 
-  defmacro streaming(args, block) when is_list(args) do
-    {generators_and_filters, options} = Enum.split_while(args, &(not option?(&1)))
-    expand_streaming(generators_and_filters, options, block)
-  end
+  # Macros can't take a variable number of arguments, so define one clause per count.
+  # shortcut: at most 20 generators, filters and options together; raise the range if someone needs more
+  for arity <- 1..20 do
+    args = Macro.generate_arguments(arity, __MODULE__)
 
-  ###
-  ### Aesthetics
-  ###
+    # Keep the docs to the arities they listed before
+    if arity > 4, do: @doc(false)
 
-  defmacro streaming(arg, block) do
-    expand_streaming([arg], block)
-  end
-
-  defmacro streaming(arg1, arg2, block) do
-    expand_streaming([arg1, arg2], block)
-  end
-
-  defmacro streaming(arg1, arg2, arg3, block) do
-    expand_streaming([arg1, arg2, arg3], block)
-  end
-
-  defmacro streaming(arg1, arg2, arg3, arg4, block) do
-    expand_streaming([arg1, arg2, arg3, arg4], block)
+    defmacro streaming(unquote_splicing(args), block) do
+      expand_streaming(unquote(args), block)
+    end
   end
 
   ###
@@ -485,9 +473,5 @@ defmodule Streaming do
 
   defp generator?(arg) do
     match?({:<-, _, [_, _]}, arg)
-  end
-
-  defp option?(arg) do
-    match?({_key, _value}, arg)
   end
 end
