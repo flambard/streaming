@@ -26,6 +26,24 @@ defmodule BitstringTest do
     assert expected == Enum.to_list(pixel_stream)
   end
 
+  test "bitstring generator with fields smaller than a byte" do
+    stream =
+      streaming <<x::3 <- <<255>> >> do
+        x
+      end
+
+    assert [7, 7] == Enum.to_list(stream)
+  end
+
+  test "bitstring generator with leftover bits" do
+    stream =
+      streaming <<x::8 <- <<1, 2, 1::1>> >> do
+        x
+      end
+
+    assert [1, 2] == Enum.to_list(stream)
+  end
+
   test "another bitstring" do
     bitstring = <<1, "I", 6, "really", 4, "love", 6, "stream", 14, "comprehensions", 1, "!">>
 

@@ -307,10 +307,10 @@ defmodule Streaming do
       Stream.resource(
         fn -> unquote(input) end,
         fn
-          <<unquote_splicing(vars), unquote(rest)::binary>> -> {unquote(body), unquote(rest)}
-          <<unquote(rest)::binary>> -> {:halt, unquote(rest)}
+          <<unquote_splicing(vars), unquote(rest)::bitstring>> -> {unquote(body), unquote(rest)}
+          <<unquote(rest)::bitstring>> -> {:halt, unquote(rest)}
         end,
-        fn <<unquote(underscore_rest)::binary>> -> :ok end
+        fn <<unquote(underscore_rest)::bitstring>> -> :ok end
       )
     end
   end
