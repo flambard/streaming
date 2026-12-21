@@ -20,13 +20,18 @@ jobs:
     name: Build and test
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        elixir: ['1.14', '1.17']
-        otp: [26, 27]
-        exclude:
-          # Elixir 1.14 does not support OTP 27
-          - elixir: '1.14'
-            otp: 27
+        # Every Elixir version mix.exs allows, each with the newest OTP it supports:
+        # https://hexdocs.pm/elixir/compatibility-and-deprecations.html
+        include:
+          - { elixir: '1.14', otp: 26 }
+          - { elixir: '1.15', otp: 26 }
+          - { elixir: '1.16', otp: 26 }
+          - { elixir: '1.17', otp: 27 }
+          - { elixir: '1.18', otp: 27 }
+          - { elixir: '1.19', otp: 28 }
+          - { elixir: '1.20', otp: 29 }
 
     steps:
     - uses: actions/checkout@v4
