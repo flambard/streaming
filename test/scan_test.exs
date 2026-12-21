@@ -36,4 +36,13 @@ defmodule ScanTest do
     expected = [["st"], ["ri", "st"], ["ng", "ri", "st"]]
     assert expected == Enum.to_list(stream)
   end
+
+  test "scan with ignored fields in bitstring generator" do
+    stream =
+      streaming <<_::8, x::8 <- "abcd">>, scan: 0 do
+        acc -> acc + x
+      end
+
+    assert [?b, ?b + ?d] == Enum.to_list(stream)
+  end
 end

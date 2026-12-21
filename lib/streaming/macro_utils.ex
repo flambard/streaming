@@ -35,11 +35,21 @@ defmodule Streaming.MacroUtils do
 
   def vars_from_binary_pattern(pattern, vars) do
     case pattern do
-      {:<<>>, _meta, patterns} -> Enum.reduce(patterns, vars, &vars_from_binary_pattern(&1, &2))
-      {:"::", _meta, [lhs, _type]} -> vars_from_binary_pattern(lhs, vars)
-      {:when, _meta, [lhs, _condition]} -> vars_from_binary_pattern(lhs, vars)
-      {_name, _meta, module} = var when is_atom(module) -> MapSet.put(vars, var)
-      _other -> vars
+      {:<<>>, _meta, patterns} ->
+        Enum.reduce(patterns, vars, &vars_from_binary_pattern(&1, &2))
+
+      {:"::", _meta, [lhs, _type]} ->
+        vars_from_binary_pattern(lhs, vars)
+
+      {:when, _meta, [lhs, _condition]} ->
+        vars_from_binary_pattern(lhs, vars)
+
+      # Ignored variables (_ and _name) can't be passed on as values
+      {name, _meta, module} = var when is_atom(name) and is_atom(module) ->
+        if String.starts_with?(Atom.to_string(name), "_"), do: vars, else: MapSet.put(vars, var)
+
+      _other ->
+        vars
     end
   end
 
