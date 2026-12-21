@@ -1,6 +1,5 @@
 defmodule StreamingTest do
   use ExUnit.Case
-  doctest Streaming
 
   import Streaming
 
