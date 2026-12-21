@@ -77,6 +77,36 @@ defmodule StreamingTest do
     assert ~c"AB" = Enum.to_list(character_stream)
   end
 
+  test "unknown options raise a clear error" do
+    code = """
+    import Streaming
+
+    streaming x <- 1..3, scna: 0 do
+      acc -> acc + x
+    end
+    """
+
+    assert_raise ArgumentError, ~r/options \[:scna\] and blocks \[:do\]/, fn ->
+      Code.eval_string(code)
+    end
+  end
+
+  test "uniq only accepts a literal boolean" do
+    code = """
+    import Streaming
+
+    dedupe = true
+
+    streaming x <- ~c"ABBA", uniq: dedupe do
+      x
+    end
+    """
+
+    assert_raise ArgumentError, ~r/:uniq option only accepts true or false, got: dedupe/, fn ->
+      Code.eval_string(code)
+    end
+  end
+
   test "generator variables used only in later generators or filters do not warn" do
     code = """
     import Streaming

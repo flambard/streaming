@@ -251,6 +251,14 @@ defmodule Streaming do
     {generators, expand_generator(generator, filters, do_block)}
   end
 
+  defp expand_inner_body(_generators, options, block) do
+    raise ArgumentError,
+          "streaming got options #{inspect(Keyword.keys(options))} " <>
+            "and blocks #{inspect(Keyword.keys(block))}. Supported are :uniq, :into and at most one of: " <>
+            ":unfold (do), :resource (do and after), :scan (generator, do), " <>
+            ":transform (generator, do, optional else and after)"
+  end
+
   defp expand_feeding_generator({:<<>>, _, _} = bitstring_generator, filters) do
     {binary_pattern, input} = MacroUtils.unarrow_bitstring_generator(bitstring_generator)
     var_list = MacroUtils.vars_from_binary_pattern(binary_pattern)
@@ -419,13 +427,19 @@ defmodule Streaming do
   end
 
   defp expand_optional_uniq(stream, options) do
-    if Keyword.get(options, :uniq) == true do
-      quote do
-        unquote(stream)
-        |> Stream.uniq()
-      end
-    else
-      stream
+    case Keyword.get(options, :uniq, false) do
+      true ->
+        quote do
+          unquote(stream)
+          |> Stream.uniq()
+        end
+
+      false ->
+        stream
+
+      other ->
+        raise ArgumentError,
+              "streaming's :uniq option only accepts true or false, got: #{Macro.to_string(other)}"
     end
   end
 
