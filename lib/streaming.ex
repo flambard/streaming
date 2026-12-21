@@ -52,7 +52,8 @@ defmodule Streaming do
     {generators, expand_resource(resource, do_block, after_block)}
   end
 
-  defp expand_inner_body([{generator, filters} | generators], [transform: init], block) do
+  defp expand_inner_body([{generator, filters} | generators], [transform: init] = options, block) do
+    if Keyword.keys(block) -- [:do, :else, :after] != [], do: raise_invalid(options, block)
     {:ok, do_block} = Keyword.fetch(block, :do)
     else_block = Keyword.get(block, :else)
     after_block = Keyword.get(block, :after)
@@ -70,6 +71,10 @@ defmodule Streaming do
   end
 
   defp expand_inner_body(_generators, options, block) do
+    raise_invalid(options, block)
+  end
+
+  defp raise_invalid(options, block) do
     raise ArgumentError,
           "streaming got options #{inspect(Keyword.keys(options))} " <>
             "and blocks #{inspect(Keyword.keys(block))}. Supported are :uniq, :into and at most one of: " <>

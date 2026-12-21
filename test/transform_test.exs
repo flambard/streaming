@@ -157,6 +157,22 @@ defmodule TransformTest do
     assert_received {:after, :done}
   end
 
+  test "transform rejects blocks other than do, else and after" do
+    code = """
+    import Streaming
+
+    streaming x <- [1, 2], transform: 0 do
+      acc -> {[x], acc}
+    rescue
+      _ -> :never
+    end
+    """
+
+    assert_raise ArgumentError, ~r/options \[:transform\] and blocks \[:do, :rescue\]/, fn ->
+      Code.eval_string(code)
+    end
+  end
+
   test "transform with bitstring generator" do
     tuple_stream =
       streaming <<i::8 <- "string">>, transform: StringIO.open("string") |> elem(1) do
