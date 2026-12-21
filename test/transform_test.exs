@@ -90,6 +90,20 @@ defmodule TransformTest do
     assert expected == Enum.to_list(tuple_stream)
   end
 
+  test "transform without after-clause evaluates init each time the stream runs" do
+    stream =
+      streaming i <- 1..10, transform: StringIO.open("ab") |> elem(1) do
+        pid ->
+          case IO.getn(pid, "", 1) do
+            :eof -> {:halt, pid}
+            char -> {[{i, char}], pid}
+          end
+      end
+
+    assert [{1, "a"}, {2, "b"}] == Enum.to_list(stream)
+    assert [{1, "a"}, {2, "b"}] == Enum.to_list(stream)
+  end
+
   test "transform calls the after-clause when the stream is done" do
     stream =
       streaming i <- 1..3, transform: 0 do

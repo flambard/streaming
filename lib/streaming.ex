@@ -379,31 +379,14 @@ defmodule Streaming do
     end
   end
 
-  defp expand_transform(input, pattern, init, block, nil, nil) do
-    reducer_fun = {:fn, [], MacroUtils.inject_clause_argument(pattern, block)}
-
-    quote generated: true do
-      unquote(input)
-      |> Stream.transform(unquote(init), unquote(reducer_fun))
-    end
-  end
-
-  defp expand_transform(input, pattern, init, block, nil, after_block) do
-    start_fun = quote do: fn -> unquote(init) end
-    reducer_fun = {:fn, [], MacroUtils.inject_clause_argument(pattern, block)}
-    after_fun = {:fn, [], after_block}
-
-    quote generated: true do
-      unquote(input)
-      |> Stream.transform(unquote(start_fun), unquote(reducer_fun), unquote(after_fun))
-    end
-  end
-
-  # The else-clause is the last_fun of Stream.transform/5
+  # Always Stream.transform/5, so init is evaluated each time the stream runs, not when it is built.
+  # The else-clause is its last_fun.
   defp expand_transform(input, pattern, init, block, else_block, after_block) do
     start_fun = quote do: fn -> unquote(init) end
     reducer_fun = {:fn, [], MacroUtils.inject_clause_argument(pattern, block)}
-    last_fun = {:fn, [], else_block}
+
+    last_fun =
+      if else_block, do: {:fn, [], else_block}, else: quote(do: fn acc -> {[], acc} end)
 
     after_fun =
       if after_block, do: {:fn, [], after_block}, else: quote(do: fn _acc -> :ok end)
