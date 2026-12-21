@@ -280,14 +280,15 @@ defmodule Streaming do
     acc
   end
 
-  defp group_filters_with_generators([{:<-, _, [_, _]} = generator | rest], acc) do
+  # Filters are split off up to the next generator, so only the first argument can fail this check
+  defp group_filters_with_generators([generator | rest], acc) do
+    unless generator?(generator) do
+      raise ArgumentError,
+            "streaming must start with a generator, got: #{Macro.to_string(generator)}"
+    end
+
     {filters, more} = Enum.split_while(rest, &(not generator?(&1)))
     group_filters_with_generators(more, [{generator, filters} | acc])
-  end
-
-  defp group_filters_with_generators([{:<<>>, _, _} = bitstring_generator | rest], acc) do
-    {filters, more} = Enum.split_while(rest, &(not generator?(&1)))
-    group_filters_with_generators(more, [{bitstring_generator, filters} | acc])
   end
 
   defp generator?({:<<>>, _, fields}) do

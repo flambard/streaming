@@ -90,6 +90,20 @@ defmodule StreamingTest do
     end
   end
 
+  test "a first argument that is not a generator raises a clear error" do
+    code = """
+    import Streaming
+
+    streaming x = [1, 2] do
+      x
+    end
+    """
+
+    assert_raise ArgumentError, ~r/must start with a generator, got: x = \[1, 2\]/, fn ->
+      Code.eval_string(code)
+    end
+  end
+
   test "uniq only accepts a literal boolean" do
     code = """
     import Streaming
