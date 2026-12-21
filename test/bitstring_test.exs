@@ -27,8 +27,10 @@ defmodule BitstringTest do
   end
 
   test "bitstring generator with fields smaller than a byte" do
+    bits = <<255>>
+
     stream =
-      streaming <<x::3 <- <<255>> >> do
+      streaming <<x::3 <- bits>> do
         x
       end
 
@@ -36,8 +38,10 @@ defmodule BitstringTest do
   end
 
   test "bitstring generator with leftover bits" do
+    bits = <<1, 2, 1::1>>
+
     stream =
-      streaming <<x::8 <- <<1, 2, 1::1>> >> do
+      streaming <<x::8 <- bits>> do
         x
       end
 

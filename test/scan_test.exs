@@ -18,6 +18,15 @@ defmodule ScanTest do
     assert [1, 3, 6, 10, 15] == Enum.to_list(stream)
   end
 
+  test "scan with guard in generator" do
+    stream =
+      streaming {type, n} when type != :guest <- [user: 1, guest: 2, admin: 3], scan: 0 do
+        acc -> acc + n
+      end
+
+    assert [1, 4] == Enum.to_list(stream)
+  end
+
   test "scan with bitstring generator" do
     stream =
       streaming <<x::binary-size(2) <- "string">>, scan: [] do

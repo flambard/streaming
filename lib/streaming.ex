@@ -257,6 +257,14 @@ defmodule Streaming do
     {var_list, expand_bitstring_generator(input, binary_pattern, filters, var_list)}
   end
 
+  # The filter already checks the generator's guard, so the clauses get the pattern without it
+  defp expand_feeding_generator(
+         {:<-, _, [{:when, _, [pattern, _guard]} = guarded, input]},
+         filters
+       ) do
+    {pattern, expand_filter(input, guarded, filters)}
+  end
+
   defp expand_feeding_generator({:<-, _, [pattern, input]}, filters) do
     {pattern, expand_filter(input, pattern, filters)}
   end

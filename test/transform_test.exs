@@ -63,6 +63,17 @@ defmodule TransformTest do
     assert [1001, 1002, 1003] == Enum.to_list(stream)
   end
 
+  test "transform with guards in both generator and clause" do
+    stream =
+      streaming {type, n} when type != :guest <- [user: 1, guest: 2, admin: 3, user: 4],
+                transform: 0 do
+        acc when acc < 4 -> {[n], acc + n}
+        acc -> {:halt, acc}
+      end
+
+    assert [1, 3] == Enum.to_list(stream)
+  end
+
   test "transform with after-clause" do
     tuple_stream =
       streaming i <- 1..100, transform: StringIO.open("string") |> elem(1) do
