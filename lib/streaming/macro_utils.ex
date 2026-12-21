@@ -1,17 +1,11 @@
 defmodule Streaming.MacroUtils do
   @moduledoc false
 
-  def inject_clause_argument(pattern, block) do
-    pattern = mark_generated(pattern)
-
-    for {:->, meta, [[arg], body]} <- block do
-      arglist =
-        case arg do
-          {:when, meta, [var, condition]} -> [{:when, meta, [pattern, var, condition]}]
-          arg -> [pattern, arg]
-        end
-
-      {:->, meta, [arglist, body]}
+  # The clauses match the accumulator in a case after the pattern is bound,
+  # so they can reuse the pattern's variable names, like the clauses of for's reduce
+  def reducer_fun(pattern, clauses) do
+    quote do
+      fn unquote(mark_generated(pattern)), acc -> case acc, do: unquote(clauses) end
     end
   end
 

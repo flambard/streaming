@@ -209,7 +209,7 @@ defmodule Streaming do
   # The else-clause is its last_fun.
   defp expand_transform(input, pattern, init, block, else_block, after_block) do
     start_fun = quote do: fn -> unquote(init) end
-    reducer_fun = {:fn, [], MacroUtils.inject_clause_argument(pattern, block)}
+    reducer_fun = MacroUtils.reducer_fun(pattern, block)
 
     last_fun =
       if else_block, do: {:fn, [], else_block}, else: quote(do: fn acc -> {[], acc} end)
@@ -229,7 +229,7 @@ defmodule Streaming do
   end
 
   defp expand_scan(input, pattern, init, block) do
-    scanner_fun = {:fn, [], MacroUtils.inject_clause_argument(pattern, block)}
+    scanner_fun = MacroUtils.reducer_fun(pattern, block)
 
     quote generated: true do
       unquote(input)

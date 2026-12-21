@@ -18,6 +18,15 @@ defmodule ScanTest do
     assert [1, 3, 6, 10, 15] == Enum.to_list(stream)
   end
 
+  test "scan clause can reuse a generator variable name" do
+    stream =
+      streaming x <- [1, 2, 3], scan: 0 do
+        x -> x + 1
+      end
+
+    assert [1, 2, 3] == Enum.to_list(stream)
+  end
+
   test "scan with guard in generator" do
     stream =
       streaming {type, n} when type != :guest <- [user: 1, guest: 2, admin: 3], scan: 0 do
