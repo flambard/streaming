@@ -5,7 +5,7 @@ defmodule Streaming.MixProject do
     [
       app: :streaming,
       description: "Stream comprehensions",
-      version: "1.1.1",
+      version: "1.2.0",
       elixir: "~> 1.14",
       start_permanent: Mix.env() == :prod,
       package: package(),
