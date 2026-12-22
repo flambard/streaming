@@ -1,4 +1,6 @@
-# Streaming
+<p align="center">
+  <img src="streaming.png" alt="Streaming" width="500">
+</p>
 
 `streaming` is a [stream](https://hexdocs.pm/elixir/Stream.html) comprehension macro for Elixir
 inspired by [`for`](https://hexdocs.pm/elixir/Kernel.SpecialForms.html#for/1).
